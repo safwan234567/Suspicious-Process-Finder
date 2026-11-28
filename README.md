@@ -68,7 +68,7 @@ python eval/compare_vs_raw.py     --features eval/features --model baseline/mode
 
 Headline results (full detail in `eval/results/` and `PROGRESS.txt`):
 
-- Combined rules + ML: **5/5 ground-truth indicators, 0.33 false positives/image**.
+- Combined rules + ML: **5/5 ground-truth indicators, 0.67 false positives/image** (2 Firefox false positives across 3 test images).
 - The rule stage finds all three Diamorphine indicators with zero false
   positives; the ML stage catches the userland agent the rules cannot see.
 - Algorithm comparison confirms the design choice: Isolation Forest (with SPF's

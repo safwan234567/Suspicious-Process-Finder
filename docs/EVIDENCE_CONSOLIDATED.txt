@@ -20,7 +20,7 @@ One clean evidence set for the written report. It combines:
 ## 1. Headline results (Dataset A, 6.18, fixed model)
 
 - **Combined (rules + ML): 5/5 ground-truth indicators detected (100% recall),
-  1 false positive across 3 images (0.33 FP/image).**
+  2 false positives across 3 images (0.67 FP/image).**
 - Rules alone: 4/5 (80%), **0 false positives** — all three Diamorphine kernel
   indicators + the DKOM-hidden process, with certainty.
 - ML alone: catches the 1 behaviourally-visible userland threat the rules cannot
@@ -113,7 +113,7 @@ rows into a handful of ranked, explained findings.
 |---|:---:|:---:|:---:|
 | `diamorphine` | 32,585 | 4 | **8,146×** |
 | `userland_malware` | 62,052 | 2 | **31,026×** |
-| `clean_test_02_all` | 59,908 | 1 (the borderline Firefox FP) | **59,908×** |
+| `clean_test_02_all` | 59,908 | 1 (the borderline Firefox FP) | n/a (false positive) |
 
 (Raw rows = sum across `pslist`, `proc.Maps`, `lsof`, `sockstat`, `psaux`,
 `envars`, `lsmod`, `check_syscall`, `pidhashtable`, `hidden_modules`.)
