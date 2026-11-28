@@ -37,15 +37,16 @@ stage) plus two injected processes (ML stage), each with an explanation.
 ## Real Data Validation (Completed)
 
 1. **Extraction Validation**: Validated `spf/extraction/volatility.py` against full 2.0 GB physical RAM (`clean_01.lime` and `diamorphine.lime`) on Kali Linux `6.12.25-amd64` using `dwarf2json`-generated ISF symbols. Verified Windows URI formatting, LayerStacker imports, and Volatility 3 plugin schemas (`linux.proc.Maps`, `linux.lsof.Lsof`, `linux.sockstat.Sockstat`, `linux.psaux.PsAux`, `linux.malware.check_syscall.Check_syscall`, `linux.pidhashtable.PIDHashTable`, `linux.malware.hidden_modules.Hidden_modules`).
-2. **Clean Baseline**: Acquired `clean_01.lime` (2047.5 MB) via LiME. Model trained on 230 clean processes (`spf train` -> `baseline/models/spf.joblib`, 99th percentile cutoff = `0.719`). Clean evaluation produced **0 rule findings and 0 false positives**.
+2. **Clean Baseline**: Acquired `clean_01.lime` (2047.5 MB) via LiME. Model trained on 230 clean processes (`spf train` -> `baseline/models/spf.joblib`, 99th percentile cutoff = `0.719`). On the unseen clean image (`clean_jit.lime`) the rule stage produced **0 findings**; the old ML stage flagged **3 benign desktop processes** (false positives).
 3. **Infected Memory Testing**: Deployed patched Diamorphine rootkit on Kali Linux VM with deterministic `nokaslr`:
-   - `DKOM_HIDDEN_PROCESS`: Decoy sleeper (`PID 3590`) unlinked from `task_struct` linked list via `list_del_init(&task->tasks)` while retained in PID hash table (`init_pid_ns.idr`) -> **Detected with 100% certainty**.
+   - `DKOM_HIDDEN_PROCESS`: Decoy sleeper (`PID 3590`) unlinked from `task_struct` linked list via `list_del_init(&task->tasks)` while retained in PID hash table (`init_pid_ns.idr`) -> **Detected** (reported as a definitive rule finding).
    - `HIDDEN_KERNEL_MODULE`: `diamorphine` unlinked from module list (`modules`) -> **Carved and detected by `Hidden_modules`**.
    - `HOOKED_SYSCALL`: Syscall 62 (`__x64_sys_kill`) and Syscall 217 (`__x64_sys_getdents64`) hooked -> **Detected outside kernel text and registered modules**.
 4. **Benchmark Evaluation (`eval/run_experiments.py`)**:
-   - Rules Only: **100% Detection Rate (`1.0`)**, **0.0 False Positives per image**, average runtime ~520s.
-   - ML Only: Evaluates behavioral feature vectors; flags extreme GUI desktop outliers with TreeSHAP explanations.
-   - Both (Combined): **100% Detection Rate (`1.0`)**, delivers unified triage report separating deterministic indicators from statistical anomalies. Results saved in `eval/results/metrics.json`.
+   (Old 6.12 dataset and old model; superseded by the 6.18 evaluation below.) 5 indicators across 3 test images.
+   - Rules Only: **80% overall detection (4/5)**, 0 false positives; the userland malware (PID 5717) was missed. Average runtime ~521s per image.
+   - ML Only: **0% detection (0/5)**, **10 false positives** (benign desktop/VM processes). The indicator features were constant 0 on the single clean training image, so the forest never split on them.
+   - Both (Combined): **80% overall detection (4/5)**, 10 false positives; the old ML stage added no detections.
 
 ## Hardening pass (2026-11-26)
 
@@ -56,7 +57,7 @@ Added, beyond the ML fix and real-image evaluation:
   "process tree hierarchies" promise. Flat sections kept as well.
 - **vs-raw-Volatility metric** (`eval/compare_vs_raw.py`, `triage_reduction.json`):
   Diamorphine 32,585 raw plugin rows -> 4 findings (8,146x); userland 62,052 ->
-  2 (31,026x); clean 1,017 -> 0. Backs the core novelty claim.
+  2 (31,026x; one of the two is a Firefox false positive); clean_test_02 59,908 -> 1 (a Firefox false positive, so no reduction factor applies). Backs the core novelty claim.
 - **`runs_from_tmp_or_shm` hardened**: also checks executable file-backed VMAs,
   so a process whose real binary is in /dev/shm is caught even if argv[0] is
   masked (e.g. "sshd: worker").
@@ -83,12 +84,12 @@ every experiment reruns in seconds without the images (`eval/extract_features.py
 | Config | Overall detection | FP / image |
 |---|---|---|
 | Rules only | 4/5 (80%) | 0.00 |
-| ML only | 1/5 (20%) | 0.33 |
-| Both | **5/5 (100%)** | **0.33** |
+| ML only | 1/5 (20%) | 0.67 |
+| Both | **5/5 (100%)** | **0.67** |
 
 Rules find all 3 Diamorphine kernel indicators + the DKOM decoy (0 FP). The ML
 stage catches the `/dev/shm`+`LD_PRELOAD` userland agent that the rules
-structurally cannot see, with 1 Firefox FP. Old model for contrast: both=80%,
+structurally cannot see, with 2 Firefox FPs (one on the clean test image, one on the userland image), both structural outliers rather than novelty flags. Old model for contrast: both=80%,
 3.33 FP/img, ML contributed 0 detections and 10 FPs.
 
 **Algorithm comparison (`eval/compare_algorithms.py`, backs Annex A):**
@@ -106,9 +107,10 @@ unusable (253 FP raw, 0% log); LOF = 0% detect both scalings. Full writeup in
 - Reptile does not build on the 6.18 kernel (ftrace khook engine); Diamorphine
   does (patched for DKOM). Second rootkit dropped per decision.
 
-**Notes for the report:** the clean-test capture degrades `linux.proc.Maps` and
-the PID hash table on this VM (reproducible); the robustness guards keep it at 0
-FPs. `LD_PRELOAD` alone is a weak indicator (Firefox uses it), so the clean
+**Notes for the report:** the first clean-test capture (`clean_test_01_all`) had a
+corrupted `linux.proc.Maps` and was replaced by `clean_test_02_all`. The PID hash
+table could not be read on `clean_test_02_all` or `userland_malware`, so the DKOM
+rule was skipped on those two images (listed in the report banner). `LD_PRELOAD` alone is a weak indicator (Firefox uses it), so the clean
 baseline must include a browser workload.
 
 ## ML stage fix (after the real-memory evaluation)

@@ -10,7 +10,7 @@ Every finding is explained and grouped under the process it concerns.
 
 ## 1. Requirements
 
-- Python 3.9+ (developed on 3.12).
+- Python 3.10+ (developed on 3.12).
 - The Python packages in `pyproject.toml` (installed below): Volatility 3,
   scikit-learn, shap, numpy, pandas, joblib, pyyaml.
 - For **capturing** images and **building symbols** you also need a Linux
