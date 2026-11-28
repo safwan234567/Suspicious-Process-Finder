@@ -168,10 +168,11 @@ def render_html(report: dict, out_path: str | Path) -> Path:
         for f in report["rule_findings"]
     ) or '<p class="empty">No definitive indicators found.</p>'
 
+    novel_pill = '<span class="pill amber">unseen on baseline</span>'
     rows_anom = "".join(
         f'<div class="f"><span class="pill">score {a["score"]:.3f}</span>'
         f'<span class="pill">cutoff {a["threshold"]:.3f}</span>'
-        f'{"<span class=\"pill amber\">unseen on baseline</span>" if a.get("novel_features") else ""}'
+        f'{novel_pill if a.get("novel_features") else ""}'
         f'<span class="t">PID {a["pid"]} &middot; {e(str(a.get("comm") or ""))}</span>'
         f'<div class="m">{e(a.get("explanation") or "")}</div></div>'
         for a in report["anomalies"]
